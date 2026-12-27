@@ -229,12 +229,12 @@ Key rules of the workflow:
 - **Label transition:** Release-please stops while a merged release PR still carries
   `autorelease: pending`, and `skip-github-release` never moves that label. The first
   step marks a merged release PR `autorelease: tagged` once tag `v<version>` from its
-  title names its merge commit. An absent tag or a tag on another commit leaves the
-  label in place (or dispatches `prepare-release.yml` when `prepare-release: true`),
-  stopping release-please until the release is prepared. The step reads at most 19
-  pending PRs (a full page of 20 fails), enforces a 60-second timeout and 1,000,000
-  byte cap per API call, and adds `autorelease: tagged` before removing
-  `autorelease: pending`.
+  title names its merge commit. A tag on another commit leaves the PR pending and
+  never dispatches preparation. If the tag is absent, the PR also stays pending,
+  and the step dispatches `prepare-release.yml` only when `prepare-release: true`.
+  The step reads at most 19 pending PRs (a full page of 20 fails), enforces a
+  60-second timeout and 1,000,000 byte cap per API call, and adds
+  `autorelease: tagged` before removing `autorelease: pending`.
 
 ### Internal workflow: .github/workflows/build-signed.yml
 

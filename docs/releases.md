@@ -9,10 +9,20 @@ merging is not promised.
 `prepare` creates the two prerequisites of publication: the exact tag and one
 unpublished GitHub draft release. It never publishes, and it never moves, edits, or
 deletes existing tags or releases. Run it from a checkout of the target repository with
-`origin/main` fetched:
+`origin/main` fetched.
+
+For local `prepare` and `publish` runs, have your secret manager supply `GH_TOKEN`
+through the environment. The helper reads it directly for authenticated release
+lookups, so a saved `gh` login alone is insufficient. Keep the token out of command
+lines and shell history.
+
+Set `RELEASE_REPO` to the target repository (for example, `jellysin/plugin-lastfm`),
+`RELEASE_TAG` to its version tag (for example, `v1.0.0`), and `RELEASE_COMMIT` to the
+full lowercase SHA of the release PR's merge commit.
 
 ```sh
-python3 /path/to/release-helper/tools.py prepare --repo jellysin/plugin-lastfm --tag v1.0.0 --commit <full SHA>
+python3 /path/to/release-helper/tools.py prepare \
+  --repo "$RELEASE_REPO" --tag "$RELEASE_TAG" --commit "$RELEASE_COMMIT"
 ```
 
 Before reading or writing tags, including when `--skip-tagged` is set, `prepare`
@@ -38,10 +48,11 @@ verifies the target commit
 - A malformed tag listing or one that fills a 30-entry page, which could hide an exact
   match.
 
-It then creates only what is missing (the tag first, the draft second) and reads both
-back. If a matching tag and draft already exist, it writes nothing and preserves the
-existing draft text. After a transient failure, run the same command again to complete
-a missing draft or tag.
+It creates only what is missing, starting with the tag. For a new draft, it validates
+the creation response because the release listing can lag. It then rereads the remote
+tag to confirm that it still names the approved commit. If the tag and draft already
+match, it writes nothing and preserves the draft text. After a transient failure, run
+the same command again to complete a missing draft or tag.
 
 `--skip-tagged` (action input `skip-tagged: 'true'`) serves repositories where another
 writer may already have created the tag on the approved commit. When the tag already
@@ -70,7 +81,7 @@ Recipe for a plugin repository:
    built-in `token`; add `changelog-path: CHANGELOG.md` to populate draft release
    notes.
 4. Dispatch `release.yml` on the new tag ref
-   (`gh workflow run release.yml --ref <tag>`), because a tag created with
+   (`gh workflow run release.yml --ref "$RELEASE_TAG"`), because a tag created with
    `GITHUB_TOKEN` triggers no workflow on its own.
 
 The draft creation call omits `target_commitish`: the tag exists by then, and GitHub
@@ -87,9 +98,16 @@ tag-dispatched `.github/workflows/release.yml`, run on the exact tag ref, attest
 four packaged artifacts** (`<plugin>.zip`, `release.json`, `checksums.txt`, and
 `sbom.spdx.json`) with `actions/attest`, and call
 [`actions/publish`](actions.md#composite-actions) with `directory`, `tag`, and the
-built-in `token` (or run `python3 /path/to/release-helper/tools.py publish --directory`
-`dist --repo <owner/repo> --tag <tag>` from a clean checkout of `<owner/repo>` at
-`<tag>`).
+built-in `token`.
+
+To publish locally, use a clean checkout of `RELEASE_REPO` at `RELEASE_TAG` with the
+attested artifacts in `dist`. Supply `GH_TOKEN` through the secure environment as in
+[release preparation](#release-preparation).
+
+```sh
+python3 /path/to/release-helper/tools.py publish \
+  --directory dist --repo "$RELEASE_REPO" --tag "$RELEASE_TAG"
+```
 
 ### Signer workflows and cosign bundles
 
@@ -99,14 +117,16 @@ inside `<repo>` itself (`<repo>/<signer-workflow>` on `refs/tags/<tag>`). With
 `.github/workflows/build-signed.yml`, the directory must also hold a Sigstore bundle
 `<asset>.sigstore.json` (up to 64 KiB) for each artifact. The publisher verifies that
 each bundle records its artifact's SHA-256 digest and uploads the four bundles beside
-the four artifacts, producing an eight-asset release. Anyone can verify an asset with:
+the four artifacts, producing an eight-asset release. To verify a downloaded asset,
+set `ASSET` to its filename, `RELEASE_REPO` to the signing workflow's repository,
+and `RELEASE_TAG` to the tag it ran on.
 
 ```sh
 cosign verify-blob \
-  --bundle <asset>.sigstore.json \
-  --certificate-identity "https://github.com/<repo>/.github/workflows/build-signed.yml@refs/tags/<tag>" \
+  --bundle "${ASSET}.sigstore.json" \
+  --certificate-identity "https://github.com/${RELEASE_REPO}/.github/workflows/build-signed.yml@refs/tags/${RELEASE_TAG}" \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-  <asset>
+  "$ASSET"
 ```
 
 Releases of this repository up to `v1.4.2` carry no `.sigstore.json` bundles.
@@ -241,7 +261,7 @@ pinning tag and SHA-256 digest together (updated via Renovate). `--image` select
 another digest-pinned server (`jellyfin/jellyfin[:tag]@sha256:<digest>`), such as a
 plugin's floor release; the runtime container digest is verified before requests start.
 
-`--emit-fixture <kind> <new path>` writes a valid manifest fixture to a new file
+`--emit-fixture "$KIND" "$NEW_PATH"` writes a valid manifest fixture to a new file
 without overwriting existing paths:
 
 - `floor`: one entry at `12.0.0.0`, which every supported Jellyfin 12 server offers.
