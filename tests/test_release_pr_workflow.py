@@ -339,13 +339,30 @@ class WorkflowShapeTests(unittest.TestCase):
 
         path_lines = [line.strip() for line in contents[path_step_pos:release_step_pos].splitlines()]
         self.assertIn("timeout-minutes: 1", path_lines)
-        app_msg = "release token: GitHub App installation token (RELEASE_APP_PRIVATE_KEY set)"
-        fallback_msg = (
-            "release token: GITHUB_TOKEN fallback (RELEASE_APP_PRIVATE_KEY absent);"
-            " release PR checks run through an explicit ci.yml dispatch"
-        )
-        self.assertIn(app_msg, contents[path_step_pos:release_step_pos])
-        self.assertIn(fallback_msg, contents[path_step_pos:release_step_pos])
+        self.assertIn("RELEASE_APP_TOKEN_SET: ${{ steps.app-token.outputs.token != '' }}", path_lines)
+        program = dedent(contents[path_step_pos:release_step_pos].split("run: |\n", 1)[1])
+        for token, key, status, message in (
+            ("true", "true", 0, "release token: GitHub App installation token"),
+            ("false", "true", 1, "::error title=release token::the app key was passed and gave no token"),
+            (
+                "false",
+                "false",
+                0,
+                "release token: GITHUB_TOKEN fallback, release pull request checks do not start by themselves",
+            ),
+        ):
+            with self.subTest(token=token, key=key):
+                result = subprocess.run(
+                    ["bash", "-eu", "-c", program],
+                    env={"RELEASE_APP_TOKEN_SET": token, "RELEASE_APP_KEY_PASSED": key},
+                    check=False,
+                    capture_output=True,
+                    text=True,
+                    timeout=5,
+                )
+                self.assertEqual(status, result.returncode)
+                self.assertEqual(f"{message}\n", result.stdout)
+                self.assertEqual("", result.stderr)
 
     def test_release_please_uses_app_token_and_falls_back_to_github_token(self):
         """release-please takes the minted token or falls back to github.token."""
