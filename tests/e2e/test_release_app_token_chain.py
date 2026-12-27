@@ -133,7 +133,7 @@ class ReleaseAppTokenChainTests(unittest.TestCase):
         self.assertEqual("Name the release token path", notice["name"])
         self.assertEqual(
             {
-                "RELEASE_APP_TOKEN_SET": "${{ steps.app-token.outputs.token != '' }}",
+                "RELEASE_APP_TOKEN_SET": MINTED_OUTPUT.replace(" }}", " != '' }}"),
                 "RELEASE_APP_KEY_PASSED": "${{ secrets.RELEASE_APP_PRIVATE_KEY != '' }}",
             },
             notice["env"],

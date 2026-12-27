@@ -3,6 +3,7 @@
 import json
 import os
 import platform
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -341,6 +342,8 @@ class WorkflowShapeTests(unittest.TestCase):
         self.assertIn("timeout-minutes: 1", path_lines)
         self.assertIn("RELEASE_APP_TOKEN_SET: ${{ steps.app-token.outputs.token != '' }}", path_lines)
         program = dedent(contents[path_step_pos:release_step_pos].split("run: |\n", 1)[1])
+        bash = shutil.which("bash", path=os.defpath)
+        self.assertIsNotNone(bash, "The release step requires a system Bash")
         for token, key, status, message in (
             ("true", "true", 0, "release token: GitHub App installation token"),
             ("false", "true", 1, "::error title=release token::the app key was passed and gave no token"),
@@ -353,7 +356,8 @@ class WorkflowShapeTests(unittest.TestCase):
         ):
             with self.subTest(token=token, key=key):
                 result = subprocess.run(
-                    ["bash", "-eu", "-c", program],
+                    [bash, "--noprofile", "--norc", "-eu", "-s"],
+                    input=program,
                     env={"RELEASE_APP_TOKEN_SET": token, "RELEASE_APP_KEY_PASSED": key},
                     check=False,
                     capture_output=True,
