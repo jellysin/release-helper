@@ -107,18 +107,20 @@ published or immutable release with the tag, or the tag on another commit, is a
 conflict that needs a new version. Every write of the command has a test that proves
 the refusal happens first; a new write needs the same proof.
 
-This repository has one release writer: the merge train. When a person merges the
-release PR, the train's release-please run creates the tag on the merge commit and
-publishes the release, since `release-please-config.json` does not set
-`skip-github-release`. `prepare-release.yml` stays as the fallback for a version the
-train left untagged: dispatched on `main` with the tag and the merged release commit,
-it passes `skip-tagged: 'true'`, so a tag that already names the commit ends the run
-without a write, and a tag on another commit is refused. Only on an untagged version
-does it create the tag and a draft whose text is the version's changelog section;
-publishing that draft is the maintainer's own act: read the draft, set `draft` to
-false on its numeric release ID, and read back that the release is published and
-immutable. The publisher does not apply here, since the helper ships no plugin
-artifacts. Tags `v1.0.0` to
+This repository publishes its own immutable source releases through the same split
+contract. `release-please-config.json` sets `skip-github-release: true`, and
+`release-automation.yml` calls `release-please.yml` with `prepare-release: true`.
+When a release PR merges to `main`, `release-automation.yml` sees the untagged
+`autorelease: pending` merge commit and dispatches `prepare-release.yml` on `main`
+(a maintainer can also dispatch `prepare-release.yml` manually with `tag` and
+`commit`). `prepare-release.yml` runs `./actions/prepare` with
+`changelog-path: CHANGELOG.md` to create the exact tag and one unpublished draft,
+then dispatches `release.yml` on the new tag ref. `release.yml` runs `ci.yml`, calls
+`build-signed.yml` (`make dist`, GitHub attestations, and `cosign` `.sigstore.json`
+bundles), and publishes through `./actions/publish` with `kind: source` and
+`signer-workflow: .github/workflows/build-signed.yml`. `--skip-tagged`
+(`skip-tagged: 'true'`) remains available on `prepare` for repositories where another
+writer may already have created the tag on the approved commit. Tags `v1.0.0` to
 `v1.0.3` mark the commits that recorded those versions; no release was published for
 them.
 
@@ -179,9 +181,10 @@ workflow writes them.
    finish the next two steps without a pause.
 4. Release the patch version through the [Release contract](#release-contract). Give
    the release PR the `release-ready` label so that it does not wait for the milestone.
-   The merge train then tags and publishes it, with `prepare-release.yml` as the
-   fallback. A published asset is never replaced; a fix that needs another change gets
-   another version.
+   Merging the release PR triggers `release-automation.yml`, `prepare-release.yml`,
+   and `release.yml` (or dispatch `prepare-release.yml` manually on `main` if needed).
+   A published asset is never replaced; a fix that needs another change gets another
+   version.
 5. In the advisory, set the affected range (`< X.Y.Z`) and the patched version `X.Y.Z`,
    name the fixed commit SHA, and either
    [request a CVE or publish](https://docs.github.com/en/code-security/how-tos/report-and-fix-vulnerabilities/fix-reported-vulnerabilities/publish-repository-advisory).

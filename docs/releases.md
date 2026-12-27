@@ -8,10 +8,11 @@ merging is not promised.
 
 `prepare` creates the two prerequisites of publication: the exact tag and one
 unpublished GitHub draft release. It never publishes, and it never moves, edits, or
-deletes existing tags or releases.
+deletes existing tags or releases. Run it from a checkout of the target repository with
+`origin/main` fetched:
 
 ```sh
-python tools.py prepare --repo jellysin/plugin-lastfm --tag v1.0.0 --commit <full SHA>
+python3 /path/to/release-helper/tools.py prepare --repo jellysin/plugin-lastfm --tag v1.0.0 --commit <full SHA>
 ```
 
 Before reading or writing tags, including when `--skip-tagged` is set, `prepare`
@@ -43,11 +44,17 @@ existing draft text. After a transient failure, run the same command again to co
 a missing draft or tag.
 
 `--skip-tagged` (action input `skip-tagged: 'true'`) serves repositories where another
-writer creates releases, such as a merge train. When the tag already names the commit,
-the command exits without reading releases or writing; a tag on another commit is still
-refused, and an untagged commit is prepared normally. This repository keeps its own
-`prepare-release.yml` with `skip-tagged: 'true'` as a fallback behind the merge train;
-see [`CONTRIBUTING.md`](https://github.com/jellysin/release-helper/blob/main/CONTRIBUTING.md).
+writer may already have created the tag on the approved commit. When the tag already
+names the commit, the command exits without reading releases or writing; a tag on
+another commit is still refused, and an untagged commit is prepared normally.
+
+In `jellysin/release-helper` itself, `release-please-config.json` sets
+`"skip-github-release": true` and `.github/workflows/release-automation.yml` calls
+`release-please.yml` with `prepare-release: true`. Merging a release PR dispatches
+`.github/workflows/prepare-release.yml` on `main`, which runs `./actions/prepare`
+(without `skip-tagged`, with `changelog-path: CHANGELOG.md`) and dispatches
+`.github/workflows/release.yml` on the new tag ref; see
+[`CONTRIBUTING.md`](https://github.com/jellysin/release-helper/blob/main/CONTRIBUTING.md).
 
 Recipe for a plugin repository:
 
@@ -80,13 +87,15 @@ tag-dispatched `.github/workflows/release.yml`, run on the exact tag ref, attest
 four packaged artifacts** (`<plugin>.zip`, `release.json`, `checksums.txt`, and
 `sbom.spdx.json`) with `actions/attest`, and call
 [`actions/publish`](actions.md#composite-actions) with `directory`, `tag`, and the
-built-in `token` (or run `python tools.py publish --directory dist --repo <owner/repo>`
-`--tag <tag>`).
+built-in `token` (or run `python3 /path/to/release-helper/tools.py publish --directory`
+`dist --repo <owner/repo> --tag <tag>` from a clean checkout of `<owner/repo>` at
+`<tag>`).
 
 ### Signer workflows and cosign bundles
 
 Optional `signer-workflow` defaults to `.github/workflows/release.yml`; allowed values
-are `.github/workflows/release.yml` and `.github/workflows/build-signed.yml`. With
+are `.github/workflows/release.yml` and `.github/workflows/build-signed.yml`, resolved
+inside `<repo>` itself (`<repo>/<signer-workflow>` on `refs/tags/<tag>`). With
 `.github/workflows/build-signed.yml`, the directory must also hold a Sigstore bundle
 `<asset>.sigstore.json` (up to 64 KiB) for each artifact. The publisher verifies that
 each bundle records its artifact's SHA-256 digest and uploads the four bundles beside
@@ -149,10 +158,11 @@ immutability checks. Normal publication still requires the tag workflow ref.
 ## Plugin repository import
 
 `tools.py catalog` (and [`actions/catalog`](actions.md#composite-actions)) imports only
-allowlisted public releases into `manifest.json`. In `plugins.json` (schema version 1,
-at most 32 plugins), each entry binds a canonical lowercase `guid`, `repository`, and
-approved `signerWorkflow` (`.github/workflows/release.yml` or
-`.github/workflows/build-signed.yml`).
+allowlisted public plugin `.zip` releases into `manifest.json`. In `plugins.json`
+(schema version 1, at most 32 plugins), each entry binds a canonical lowercase `guid`,
+`repository`, and approved repository-local `signerWorkflow`
+(`.github/workflows/release.yml` or `.github/workflows/build-signed.yml` inside that
+`repository`).
 
 For every new version, `catalog` requires:
 
@@ -181,17 +191,20 @@ problem and rerun.
 ### Local fixture checks
 
 `catalog-check` runs a local release directory (up to 32 regular files) through the
-exact metadata, checksum, ZIP, and SBOM checks of `catalog`:
+exact metadata, checksum, ZIP, and SBOM checks of `catalog` against an allowlist JSON:
 
 ```sh
-python tools.py catalog-check --fixture dist --allowlist plugins.json
+python3 tools.py catalog-check \
+  --fixture dist/sample \
+  --allowlist tests/data/repository/plugins.json
 ```
 
-A planted defect produces the same refusal message and exit status 1 as `catalog`.
-Because a local fixture has no GitHub attestation, `catalog-check` skips provenance
-verification and prints `attestation NOT checked` on every run: a pass is not a
-provenance proof. It reads no `manifest.json`, writes no file, and `actions/catalog`
-never calls it.
+From a plugin repository checkout, pass `/path/to/release-helper/tools.py`, `--fixture`
+`dist`, and `--allowlist /path/to/plugins.json`. A planted defect produces the same
+refusal message and exit status 1 as `catalog`. Because a local fixture has no GitHub
+attestation, `catalog-check` skips provenance verification and prints
+`attestation NOT checked` on every run: a pass is not a provenance proof. It reads no
+`manifest.json`, writes no file, and `actions/catalog` never calls it.
 
 ## Server check
 
@@ -201,7 +214,7 @@ server offer every entry in `manifest.json`? Jellyfin silently drops versions wh
 when a manifest is unreadable.
 
 ```sh
-python tools.py server-check --manifest manifest.json
+python3 /path/to/release-helper/tools.py server-check --manifest manifest.json
 ```
 
 The command validates `manifest.json`, starts one throwaway Jellyfin Docker container,

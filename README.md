@@ -33,9 +33,10 @@ runs only during the build and release process.
 ## Package your plugin
 
 1. Describe the plugin and its oldest supported Jellyfin version in
-   [`plugin.json`](docs/release-guide.md#plugin-descriptor).
-2. Build the plugin and [record its production dependencies](docs/release-guide.md#production-dependency-inventory).
-3. [Check server compatibility](docs/release-guide.md#server-check) before publishing.
+   [`plugin.json`](docs/packaging.md#plugin-descriptor).
+2. Build the plugin, [record its production dependencies](docs/packaging.md#dependency-inventory),
+   and run `tools.py package` from your plugin checkout (see [Get started](docs/get-started.md)).
+3. [Check server compatibility](docs/releases.md#server-check) before publishing.
 
 ## GitHub Actions
 
@@ -44,7 +45,7 @@ pull request. Merging that PR updates version files and the changelog.
 Publishing is a separate step.
 
 For a caller that uses a GitHub App, put this job under `jobs.release`.
-Review the [token options and permissions](docs/release-guide.md#github-actions)
+Review the [token options and permissions](docs/actions.md#reusable-workflow)
 before granting write access.
 
 ```yaml
@@ -60,9 +61,9 @@ before granting write access.
 
 ## Release and recovery
 
-- [Check the next milestone](docs/release-guide.md#milestone-check).
-- [Prepare a release from a reviewed commit](docs/release-guide.md#release-preparation).
-- [Verify a release or recover an interrupted upload](docs/release-guide.md#plugin-repository-trust-and-recovery).
+- [Check the next milestone](docs/actions.md#milestone-check).
+- [Prepare a release from a reviewed commit](docs/releases.md#release-preparation).
+- [Verify a release or recover an interrupted upload](docs/releases.md#publication-and-recovery).
 
 ## Upstream and licence
 
@@ -74,7 +75,6 @@ third-party Actions retain their own licenses. See CONTRIBUTING.md for validatio
 [![CodeRabbit](https://img.shields.io/badge/Reviews-CodeRabbit-8b5cf6?style=for-the-badge&logo=coderabbit&logoColor=white&labelColor=111a35)](https://coderabbit.ai)
 [![Conventional Commits](https://img.shields.io/badge/Commits-Conventional-8b5cf6?style=for-the-badge&logo=conventionalcommits&logoColor=white&labelColor=111a35)](CONTRIBUTING.md)
 [![License](https://img.shields.io/badge/License-EUPL--1.2-3b82f6?style=for-the-badge&labelColor=111a35)](LICENSE)
-[![HISS Adopted][praetor-hiss-badge]][praetor-hiss-agents]
 
 ## Standards & Governance
 

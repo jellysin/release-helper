@@ -36,8 +36,11 @@ supports. The supported major version is one constant, `JELLYFIN_ABI_MAJOR` (`12
 [`jellysin_tooling/common.py`](https://github.com/jellysin/release-helper/blob/main/jellysin_tooling/common.py);
 descriptor validation and plugin repository validation both read it.
 
+Run `package` from the plugin repository checkout so `git` inspects the plugin's own
+commit, exact tag, and working tree:
+
 ```sh
-python tools.py package --publish-directory artifacts/plugin --tag v1.0.0
+python3 /path/to/release-helper/tools.py package --publish-directory artifacts/plugin --tag v1.0.0
 ```
 
 Passing `--changelog-path CHANGELOG.md` adds release notes from a release-please
@@ -80,11 +83,11 @@ bytes in place and fails rather than overwriting differing bytes.
 ### Source archive packaging
 
 [`jellysin_tooling/source.py`](https://github.com/jellysin/release-helper/blob/main/jellysin_tooling/source.py)
-and `tools.py package-source` build deterministic source releases for repositories that
-ship source trees (such as `release-helper` itself):
+and `tools.py package-source` build deterministic source releases from a clean checkout
+of the target repository at `--tag` (such as `release-helper` itself):
 
 ```sh
-python tools.py package-source --repo jellysin/release-helper --tag v1.7.2
+python3 tools.py package-source --repo jellysin/release-helper --tag v1.7.2
 ```
 
 It runs `git archive` at the exact tag commit, compresses the tar stream with gzip
@@ -107,7 +110,7 @@ Every file count, byte size, and network operation is bounded:
 | Packaged plugin release notes (`release.json.changelog`) | 4,096 characters |
 | Prepared GitHub draft release body | 65,536 characters |
 | NuGet packages per dependency inventory | 512 packages |
-| HTTPS download deadline | 90 seconds total, 20 seconds per request, up to 5 redirects |
+| HTTPS download deadline | 90 seconds total, 20 seconds per request, up to 4 redirects |
 
 HTTPS requests allow only `api.github.com` for API calls and `github.com`,
 `release-assets.githubusercontent.com`, and `objects.githubusercontent.com` for

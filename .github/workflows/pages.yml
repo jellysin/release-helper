@@ -13,7 +13,7 @@ on:
       - '.config/docs/**'
       - .github/workflows/pages.yml
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
     paths:
       - 'docs/**'
       - mkdocs.yml
@@ -25,14 +25,17 @@ on:
 permissions:
   contents: read
 
+# Allow one main build and deployment at a time. Keep an active deployment running.
+# Pull requests cancel superseded builds on the same PR only.
+concurrency:
+  group: pages-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   build:
     name: Documentation site build
     runs-on: ubuntu-24.04
     timeout-minutes: 10
-    concurrency:
-      group: pages-build-${{ github.event.pull_request.number || github.run_id }}
-      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     steps:
       - name: Stop on a draft pull request
         if: github.event.pull_request.draft == true

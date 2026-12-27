@@ -1,8 +1,9 @@
 # GitHub Actions
 
-Consume composite actions and reusable workflows from `jellysin/release-helper` at a
-reviewed 40-character commit SHA. Every composite action reads the Python version from
-the helper's own
+Consume composite actions and the shared release PR workflow
+([`.github/workflows/release-please.yml`](#githubworkflowsrelease-pleaseyml)) from
+`jellysin/release-helper` at a reviewed 40-character commit SHA. Every composite action
+reads the Python version from the helper's own
 [`.python-version`](https://github.com/jellysin/release-helper/blob/main/.python-version)
 inside its downloaded action directory; callers do not copy scripts or check out a
 mutable tooling branch.
@@ -76,7 +77,7 @@ existing bytes, and publishes an immutable release (see
 | `tag` | yes | - | Exact tag used as the workflow dispatch ref. |
 | `token` | yes | - | Calling repository's built-in `GITHUB_TOKEN`. |
 | `verified-tag-recovery` | no | `'false'` | `'true'` or `'false'`; recover an already attested tag from `recover-release.yml` on `main`. |
-| `signer-workflow` | no | `.github/workflows/release.yml` | Approved workflow that attested the artifacts (`.github/workflows/release.yml` or `.github/workflows/build-signed.yml`). |
+| `signer-workflow` | no | `.github/workflows/release.yml` | Approved workflow in the releasing repository that attested the artifacts (`.github/workflows/release.yml` or `.github/workflows/build-signed.yml`). |
 | `kind` | no | `plugin` | Release kind: `plugin` or `source`. |
 
 ### actions/catalog
@@ -143,7 +144,7 @@ runs `tools.py milestone-check`. The calling job needs `issues: read` and
 and prevents milestone drift:
 
 ```sh
-python tools.py milestone-check --directory . --repo jellysin/release-helper
+python3 tools.py milestone-check --directory . --repo jellysin/release-helper
 ```
 
 Manifest version `V` is the stable `x.y.z` version at key `"."` in
@@ -172,7 +173,7 @@ In release mode (branches starting with `release-please--branches--`):
 - Otherwise the check waits: close milestone `V` or add label `release-ready`, then
   re-run CI (`gh workflow run ci.yml --ref <branch>`).
 
-## Reusable workflows
+## Reusable workflow
 
 ### .github/workflows/release-please.yml
 
@@ -235,11 +236,26 @@ Key rules of the workflow:
   byte cap per API call, and adds `autorelease: tagged` before removing
   `autorelease: pending`.
 
-### .github/workflows/build-signed.yml
+### Internal workflow: .github/workflows/build-signed.yml
 
 [`.github/workflows/build-signed.yml`](https://github.com/jellysin/release-helper/blob/main/.github/workflows/build-signed.yml)
-builds, attests, and cosign-signs source archives (`make dist`, `actions/attest`,
-`actions/attest-sbom`, and `cosign sign-blob` writing `<asset>.sigstore.json` bundles).
-It accepts input `tag` (required string), outputs `artifact` (uploaded build artifact
-name with 1-day retention), and is an approved `signer-workflow` for `actions/publish`
-and `plugins.json`.
+is an internal workflow of `jellysin/release-helper`, called locally (`uses:
+./.github/workflows/build-signed.yml`) by [`.github/workflows/release.yml`](https://github.com/jellysin/release-helper/blob/main/.github/workflows/release.yml)
+to build (`make dist` -> `dist/*.tar.gz`), attest (`actions/attest` and
+`actions/attest-sbom`), and cosign-sign (`<asset>.sigstore.json`) this repository's own
+source releases.
+
+Do not call `jellysin/release-helper/.github/workflows/build-signed.yml@<sha>` from
+another repository:
+
+- `actions/publish` and `actions/catalog` verify attestations and Sigstore certificates
+  against `<repo>/<signer-workflow>` and
+  `https://github.com/<repo>/<signer-workflow>@refs/tags/<tag>` inside the releasing
+  repository. A cross-repository `workflow_call` mints an OIDC identity in
+  `jellysin/release-helper` instead of `<caller-repo>`, which both commands refuse.
+- `plugins.json` and `actions/catalog` import plugin `.zip` releases only, whereas this
+  repository's `build-signed.yml` builds source `.tar.gz` archives.
+
+A repository that sets `signer-workflow: .github/workflows/build-signed.yml` (or
+`signerWorkflow` in `plugins.json`) must define and call
+`./.github/workflows/build-signed.yml` in its own repository on the tag ref.
