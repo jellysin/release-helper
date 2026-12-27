@@ -82,16 +82,20 @@ section for that version):
 ```sh
 python3 /path/to/release-helper/tools.py package \
   --publish-directory artifacts/plugin \
+  --output-directory dist/tagged \
   --tag v1.0.0
 ```
 
-To run `catalog-check` on `dist/`, pass an allowlist JSON matching
+The tagged build uses a separate directory because the helper refuses to overwrite
+artifacts from a different commit. Keep build output out of version control.
+
+To run `catalog-check` on `dist/tagged/`, pass an allowlist JSON matching
 [`tests/data/repository/plugins.json`](https://github.com/jellysin/release-helper/blob/main/tests/data/repository/plugins.json)
 (`schemaVersion: 1` with your plugin's `guid`, `repository`, and `signerWorkflow`):
 
 ```sh
 python3 /path/to/release-helper/tools.py catalog-check \
-  --fixture dist \
+  --fixture dist/tagged \
   --allowlist /path/to/plugins.json
 ```
 

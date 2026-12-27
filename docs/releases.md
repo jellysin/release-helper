@@ -61,10 +61,15 @@ another commit is still refused, and an untagged commit is prepared normally.
 
 In `jellysin/release-helper` itself, `release-please-config.json` sets
 `"skip-github-release": true` and `.github/workflows/release-automation.yml` calls
-`release-please.yml` with `prepare-release: true`. Merging a release PR dispatches
-`.github/workflows/prepare-release.yml` on `main`, which runs `./actions/prepare`
-(without `skip-tagged`, with `changelog-path: CHANGELOG.md`) and dispatches
-`.github/workflows/release.yml` on the new tag ref; see
+`release-please.yml` with `prepare-release: true`. For a merged release PR still labelled
+`autorelease: pending`, the workflow checks the release branch, the merge commit
+and the exact title format `chore(main): release 1.2.3`. If those checks pass and
+the corresponding tag is absent, it dispatches
+`prepare-release.yml` on `main`. An edited title that no longer matches or a tag
+pointing at another commit leaves the PR pending.
+
+Preparation runs `./actions/prepare` with `changelog-path: CHANGELOG.md` and
+dispatches `release.yml` on the new tag. See
 [`CONTRIBUTING.md`](https://github.com/jellysin/release-helper/blob/main/CONTRIBUTING.md).
 
 Recipe for a plugin repository:
@@ -80,9 +85,15 @@ Recipe for a plugin repository:
 3. Call [`actions/prepare`](actions.md#composite-actions) with `tag`, `commit`, and the
    built-in `token`; add `changelog-path: CHANGELOG.md` to populate draft release
    notes.
-4. Dispatch `release.yml` on the new tag ref
-   (`gh workflow run release.yml --ref "$RELEASE_TAG"`), because a tag created with
-   `GITHUB_TOKEN` triggers no workflow on its own.
+4. Dispatch `release.yml` from a separate step. A tag created with `GITHUB_TOKEN`
+   does not start the release workflow on its own. Set `GH_TOKEN` to
+   `${{ github.token }}` and `RELEASE_TAG` to `${{ inputs.tag }}` in that step’s
+   `env` block. Validate the tag before dispatch, as in the
+   [preparation workflow](https://github.com/jellysin/release-helper/blob/main/.github/workflows/prepare-release.yml).
+
+   ```sh
+   gh workflow run release.yml --repo "$GITHUB_REPOSITORY" --ref "$RELEASE_TAG"
+   ```
 
 The draft creation call omits `target_commitish`: the tag exists by then, and GitHub
 refuses `GITHUB_TOKEN` a named target commit whose workflow files differ from the
@@ -171,8 +182,11 @@ the CLI). Recovery requires a manually dispatched
 `.github/workflows/recover-release.yml` on `main` in the same repository, with matching
 GitHub workflow and source SHAs. The original tag commit must be an ancestor of both
 the recovery workflow commit and fetched `origin/main`. Recovery verifies all four
-original `release.yml` attestations against the original tag and commit before making
-any API write. It never creates new attestations, moves tags, or relaxes artifact and
+attestations against the original tag, commit and signing workflow before writing
+to GitHub. The default signer is `.github/workflows/release.yml`. If
+`build-signed.yml` signed the artifacts, set the action’s `signer-workflow` input
+to `.github/workflows/build-signed.yml` or pass
+`--signer-workflow .github/workflows/build-signed.yml` to the CLI. It never creates new attestations, moves tags, or relaxes artifact and
 immutability checks. Normal publication still requires the tag workflow ref.
 
 ## Plugin repository import
@@ -197,8 +211,9 @@ For every new version, `catalog` requires:
   rules](packaging.md#dependency-inventory), and the expected SPDX 2.3 identity, file
   inventory, and dependency relationships before `manifest.json` is written atomically.
 
-Existing `manifest.json` entries are preserved byte for byte and are not re-downloaded
-on later polls. Plugin repository updates land through pull requests.
+Later polls skip versions already in `manifest.json`. Adding a version preserves
+the existing version data, but can change the order and formatting of the JSON.
+Plugin repository updates land through pull requests.
 
 Scans are bounded to 32 repositories, 1,000 releases per repository, and 20 new
 versions per batch; remaining versions import on later runs after the plugin repository
