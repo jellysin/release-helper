@@ -127,12 +127,24 @@ class ReleaseAppTokenChainTests(unittest.TestCase):
         self.assertNotIn("continue-on-error", mint)
         self.assertEqual(f"${{{{ secrets.{APP_KEY_INPUT} }}}}", mint["with"]["private-key"])
         self.assertEqual("${{ vars.RELEASE_APP_CLIENT_ID }}", mint["with"]["client-id"])
-        holders = [index for index, step in enumerate(steps) if "steps.app-token.outputs.token" in yaml.safe_dump(step)]
-        self.assertEqual(1, len(holders), "only release-please may hold the App token")
-        release = steps[holders[0]]
+        notice, release = steps[mints[0] + 1 : mints[0] + 3]
+        self.assertNotIn("continue-on-error", notice)
+        self.assertEqual(1, notice["timeout-minutes"])
+        self.assertEqual("Name the release token path", notice["name"])
+        self.assertEqual(
+            {
+                "RELEASE_APP_TOKEN_SET": MINTED_OUTPUT.replace(" }}", " != '' }}"),
+                "RELEASE_APP_KEY_PASSED": "${{ secrets.RELEASE_APP_PRIVATE_KEY != '' }}",
+            },
+            notice["env"],
+        )
+        self.assertNotIn("if", notice)
         self.assertTrue(release["uses"].startswith(RELEASE_PLEASE))
         self.assertEqual(EXPECTED_AUTH_EXPR, release["with"]["token"])
-        self.assertGreater(holders[0], mints[0])
+        # Remove only the exact token presence test and the release input validated above.
+        # Any additional reference, including one in these same steps, must fail.
+        del notice["env"]["RELEASE_APP_TOKEN_SET"], release["with"]["token"]
+        self.assertNotIn("steps.app-token.outputs.token", yaml.safe_dump(self.called))
 
     def test_token_choice_simulated_for_key_set_and_absent(self):
         """Evaluate token choice from workflow for key set (App token) and key absent (GITHUB_TOKEN)."""

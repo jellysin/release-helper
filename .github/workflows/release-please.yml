@@ -129,11 +129,17 @@ jobs:
           permission-pull-requests: write
       - name: Name the release token path
         timeout-minutes: 1
+        env:
+          RELEASE_APP_KEY_PASSED: ${{ secrets.RELEASE_APP_PRIVATE_KEY != '' }}
+          RELEASE_APP_TOKEN_SET: ${{ steps.app-token.outputs.token != '' }}
         run: |
-          if [ "$RELEASE_APP_KEY_SET" = "true" ]; then
-            echo "release token: GitHub App installation token (RELEASE_APP_PRIVATE_KEY set)"
+          if [ "$RELEASE_APP_TOKEN_SET" = "true" ]; then
+            echo "release token: GitHub App installation token"
+          elif [ "$RELEASE_APP_KEY_PASSED" = "true" ]; then
+            echo "::error title=release token::the app key was passed and gave no token"
+            exit 1
           else
-            echo "release token: GITHUB_TOKEN fallback (RELEASE_APP_PRIVATE_KEY absent); release PR checks run through an explicit ci.yml dispatch"
+            echo "release token: GITHUB_TOKEN fallback, release pull request checks do not start by themselves"
           fi
       - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
         id: release
