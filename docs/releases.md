@@ -234,8 +234,12 @@ python3 tools.py catalog-check \
   --allowlist tests/data/repository/plugins.json
 ```
 
-From a plugin repository checkout, pass `/path/to/release-helper/tools.py`, `--fixture`
-`dist`, and `--allowlist /path/to/plugins.json`. A planted defect produces the same
+From a plugin checkout, use `/path/to/release-helper/tools.py` and
+`--allowlist /path/to/plugins.json`. Point `--fixture` at a single build directory,
+such as `dist/tagged` from the [packaging guide](get-started.md#package-your-plugin-locally).
+The parent directory contains subdirectories that the checker refuses.
+
+A planted defect produces the same
 refusal message and exit status 1 as `catalog`. Because a local fixture has no GitHub
 attestation, `catalog-check` skips provenance verification and prints
 `attestation NOT checked` on every run: a pass is not a provenance proof. It reads no

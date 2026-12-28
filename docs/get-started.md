@@ -72,7 +72,7 @@ current working directory. Run it **from your plugin repository root**, pointing
 ```sh
 python3 /path/to/release-helper/tools.py package \
   --publish-directory artifacts/plugin \
-  --output-directory dist
+  --output-directory dist/preview
 ```
 
 For a tagged release build, check out the exact tag on a clean working tree and pass
