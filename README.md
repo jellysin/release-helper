@@ -4,7 +4,7 @@
 
 Package Jellyfin 12 plugins locally with Python, then use GitHub Actions to prepare releases and verify the files before publication.
 
-[![Release](https://img.shields.io/static/v1?label=release&message=v1.7.2&style=for-the-badge&color=3b82f6&labelColor=111a35)](https://github.com/jellysin/release-helper/releases) <!-- x-release-please-version -->
+[![Release](https://img.shields.io/static/v1?label=release&message=v1.7.3&style=for-the-badge&color=3b82f6&labelColor=111a35)](https://github.com/jellysin/release-helper/releases) <!-- x-release-please-version -->
 [![CI](https://github.com/jellysin/release-helper/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/jellysin/release-helper/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/jellysin/release-helper/actions/workflows/codeql.yml/badge.svg?branch=main&event=push)](https://github.com/jellysin/release-helper/actions/workflows/codeql.yml)
 

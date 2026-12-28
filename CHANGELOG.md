@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.7.3](https://github.com/jellysin/release-helper/compare/v1.7.2...v1.7.3) (2026-12-28)
+
+
+### Bug Fixes
+
+* **release:** verify the app token path before release creation ([#195](https://github.com/jellysin/release-helper/issues/195)) ([5142ca2](https://github.com/jellysin/release-helper/commit/5142ca21f04e9774736959918331d0f28b1ad75e))
+
 ## [1.7.2](https://github.com/jellysin/release-helper/compare/v1.7.1...v1.7.2) (2026-11-10)
 
 
