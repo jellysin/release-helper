@@ -36,6 +36,9 @@ Platform and verification baseline:
 [release sandbox](https://github.com/jellysin/release-helper-sandbox) publishes test data
 so maintainers can check the release process on GitHub.
 
+To install a plugin on your Jellyfin server, follow the
+[JellySin installation guide](https://jellysin.github.io/repo/get-started/).
+
 Each cycle tests one commit from Release Helper’s main branch. It opens and merges a
 release pull request, creates a tag, publishes a test package with a provenance attestation and checks that
 the catalog lists it. The [cycle report](https://github.com/jellysin/release-helper/actions/workflows/sandbox-cycle.yml)
