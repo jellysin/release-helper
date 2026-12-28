@@ -30,6 +30,23 @@ Platform and verification baseline:
   GitHub releases, and tags `v1.4.0`, `v1.4.1`, and `v1.7.1` remain unpublished drafts
   superseded by `v1.4.2` and `v1.7.2`.
 
+## Release sandbox
+
+**Do not install sandbox releases or add the sandbox catalog to Jellyfin.** The
+[release sandbox](https://github.com/jellysin/release-helper-sandbox) publishes test data
+so maintainers can check the release process on GitHub.
+
+To install a plugin on your Jellyfin server, follow the
+[JellySin installation guide](https://jellysin.github.io/repo/get-started/).
+
+Each cycle tests one commit from Release Helper’s main branch. It opens and merges a
+release pull request, creates a tag, publishes a test package with a provenance attestation and checks that
+the catalog lists it. The [cycle report](https://github.com/jellysin/release-helper/actions/workflows/sandbox-cycle.yml)
+flags a failed run or a commit that went untested for two hours.
+
+[Follow a test release](https://github.com/jellysin/release-helper-sandbox/blob/main/docs/sandbox.md)
+or [set up your own plugin build](get-started.md).
+
 ## Limits
 
 Operational and scope boundaries enforced by the tooling:

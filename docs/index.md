@@ -92,6 +92,8 @@ after packaging, signed provenance verification, and server compatibility checks
 
 </div>
 
+See how maintainers [test a release in the sandbox](status.md#release-sandbox).
+
 ## The name
 
 *JellySin* combines *Jellyfin* and *sin*, a little temptation for your media server,
