@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 260" role="img" aria-labelledby="how-it-works-dark-title how-it-works-dark-desc">
+  <title id="how-it-works-dark-title">JellySin Release Helper flow from plugin build to plugin repository</title>
+  <desc id="how-it-works-dark-desc">Five stages connected left to right: plugin build, package with ZIP, checksums, and SBOM, signed release, verified import, and plugin repository.</desc>
+
+  <g font-family="Inter, ui-sans-serif, sans-serif" fill="#e2e8f0" text-anchor="middle">
+    <rect x="12" y="45" width="136" height="170" rx="12" fill="#06b6d4" fill-opacity="0.15" stroke="#06b6d4" stroke-width="2" />
+    <text x="80" y="124" font-size="16" font-weight="600">Plugin</text>
+    <text x="80" y="148" font-size="16" font-weight="600">build</text>
+
+    <line x1="148" y1="130" x2="170" y2="130" stroke="#06b6d4" stroke-width="2" />
+    <polygon points="169,124 177,130 169,136" fill="#06b6d4" />
+
+    <rect x="177" y="45" width="136" height="170" rx="12" fill="#06b6d4" fill-opacity="0.15" stroke="#06b6d4" stroke-width="2" />
+    <text x="245" y="98" font-size="16" font-weight="600">Package</text>
+    <text x="245" y="126" font-size="15">ZIP,</text>
+    <text x="245" y="148" font-size="15">checksums,</text>
+    <text x="245" y="170" font-size="15">SBOM</text>
+
+    <line x1="313" y1="130" x2="335" y2="130" stroke="#3b82f6" stroke-width="2" />
+    <polygon points="334,124 342,130 334,136" fill="#3b82f6" />
+
+    <rect x="342" y="45" width="136" height="170" rx="12" fill="#3b82f6" fill-opacity="0.15" stroke="#3b82f6" stroke-width="2" />
+    <text x="410" y="124" font-size="16" font-weight="600">Signed</text>
+    <text x="410" y="148" font-size="16" font-weight="600">release</text>
+
+    <line x1="478" y1="130" x2="500" y2="130" stroke="#3b82f6" stroke-width="2" />
+    <polygon points="499,124 507,130 499,136" fill="#3b82f6" />
+
+    <rect x="507" y="45" width="136" height="170" rx="12" fill="#8b5cf6" fill-opacity="0.15" stroke="#8b5cf6" stroke-width="2" />
+    <text x="575" y="124" font-size="16" font-weight="600">Verified</text>
+    <text x="575" y="148" font-size="16" font-weight="600">import</text>
+
+    <line x1="643" y1="130" x2="665" y2="130" stroke="#8b5cf6" stroke-width="2" />
+    <polygon points="664,124 672,130 664,136" fill="#8b5cf6" />
+
+    <rect x="672" y="45" width="136" height="170" rx="12" fill="#8b5cf6" fill-opacity="0.15" stroke="#8b5cf6" stroke-width="2" />
+    <text x="740" y="124" font-size="16" font-weight="600">Plugin</text>
+    <text x="740" y="148" font-size="16" font-weight="600">repository</text>
+  </g>
+</svg>
