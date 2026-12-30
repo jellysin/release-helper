@@ -8,7 +8,10 @@ Package Jellyfin 12 plugins locally with Python, then use GitHub Actions to prep
 [![CI](https://github.com/jellysin/release-helper/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/jellysin/release-helper/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/jellysin/release-helper/actions/workflows/codeql.yml/badge.svg?branch=main&event=push)](https://github.com/jellysin/release-helper/actions/workflows/codeql.yml)
 
-<img src="docs/assets/release-helper-readme-banner.svg" alt="JellySin Release Helper — shared build and release tools for independent Jellyfin 12 plugins" height="120" />
+<picture>
+  <source media="(max-width: 600px)" srcset="docs/assets/readme-phone.png">
+  <img src="docs/assets/readme.png" width="100%" alt="A parcel tied with green ribbon on a workbench">
+</picture>
 
 [Read the guide](https://jellysin.github.io/release-helper/) · [GitHub Actions](https://jellysin.github.io/release-helper/actions/) · [Release checks](https://jellysin.github.io/release-helper/releases/)
 
