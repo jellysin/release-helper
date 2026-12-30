@@ -161,7 +161,8 @@ class RenovatePresetPinTests(unittest.TestCase):
         config_path = ROOT / "renovate.json"
         config = json.loads(config_path.read_text(encoding="utf-8"))
         pinned = validate_renovate_preset_pins(config)
-        self.assertIn("github>plurano/horistes#2368b588cf97621b275ae7fd4eb10d720dc64688", pinned)
+        # The validator holds each pin to a full SHA; which one it is moves with every Renovate bump.
+        self.assertTrue(any(entry.startswith("github>plurano/horistes#") for entry in pinned), pinned)
 
     def test_negative_unpinned_preset_refused(self):
         """Refuse an unpinned GitHub preset reference lacking a commit SHA."""
