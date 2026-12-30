@@ -10,7 +10,7 @@ Package Jellyfin 12 plugins locally with Python, then use GitHub Actions to prep
 
 <picture>
   <source media="(max-width: 600px)" srcset="docs/assets/readme-phone.png">
-  <img src="docs/assets/readme.png" width="100%" alt="A parcel tied with green ribbon on a workbench">
+  <img src="docs/assets/readme.png" width="100%" alt="release-helper — packed, signed, released. A parcel tied with green ribbon on a workbench.">
 </picture>
 
 [Read the guide](https://jellysin.github.io/release-helper/) · [GitHub Actions](https://jellysin.github.io/release-helper/actions/) · [Release checks](https://jellysin.github.io/release-helper/releases/)
