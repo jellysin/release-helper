@@ -26,7 +26,7 @@
       "datasourceTemplate": "docker"
     },
     {
-      "currentValueTemplate": "HEAD",
+      "currentValueTemplate": "main",
       "customType": "regex",
       "datasourceTemplate": "git-refs",
       "depNameTemplate": "horistes-preset-pin",
@@ -85,6 +85,16 @@
         ".devcontainer/Dockerfile.praetor"
       ],
       "enabled": false
+    },
+    {
+      "description": "Shared preset pin: a branch head has no release time, so an age would hold its update for ever",
+      "matchDatasources": [
+        "git-refs"
+      ],
+      "matchPackageNames": [
+        "https://github.com/plurano/horistes"
+      ],
+      "minimumReleaseAge": null
     },
     {
       "description": "Keep workflow engine pins in the coordinated Praetor adoption",
