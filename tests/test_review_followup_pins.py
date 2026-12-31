@@ -60,7 +60,7 @@ def validate_renovate_preset_pins(config: dict) -> list[str]:
     if not isinstance(extends, list):
         raise ValueError("renovate.json 'extends' must be a list")
 
-    pattern = re.compile(r"^github>[^#@\s]+#[0-9a-f]{40}$")
+    pattern = re.compile(r"github>[^#@\s]+#[0-9a-f]{40}")
     pinned = []
     has_horistes = False
 
@@ -68,7 +68,7 @@ def validate_renovate_preset_pins(config: dict) -> list[str]:
         if not isinstance(entry, str):
             continue
         if entry.startswith("github>"):
-            if not pattern.match(entry):
+            if not pattern.fullmatch(entry):
                 raise ValueError(f"Preset entry '{entry}' must end with '#<40 lowercase hex>' commit SHA")
             pinned.append(entry)
             if entry.startswith("github>plurano/horistes#"):
@@ -163,6 +163,19 @@ class RenovatePresetPinTests(unittest.TestCase):
         pinned = validate_renovate_preset_pins(config)
         # The validator holds each pin to a full SHA; which one it is moves with every Renovate bump.
         self.assertTrue(any(entry.startswith("github>plurano/horistes#") for entry in pinned), pinned)
+
+    def test_preset_pin_update_is_neither_unresolved_nor_held(self):
+        """The lookup of the pin asks for a branch that exists, and no release age holds what it finds."""
+        config = json.loads((ROOT / "renovate.json").read_text(encoding="utf-8"))
+        manager = next(m for m in config["customManagers"] if m.get("depNameTemplate") == "horistes-preset-pin")
+        self.assertEqual(manager["currentValueTemplate"], "main")
+        rules = [r for r in config["packageRules"] if manager["packageNameTemplate"] in r.get("matchPackageNames", [])]
+        self.assertTrue(any("minimumReleaseAge" in r and r["minimumReleaseAge"] is None for r in rules), rules)
+
+    def test_negative_pin_with_a_line_end_refused(self):
+        """A line end behind the SHA is part of the reference and no pin."""
+        with self.assertRaises(ValueError):
+            validate_renovate_preset_pins({"extends": ["github>plurano/horistes#" + "a" * 40 + "\n"]})
 
     def test_negative_unpinned_preset_refused(self):
         """Refuse an unpinned GitHub preset reference lacking a commit SHA."""
