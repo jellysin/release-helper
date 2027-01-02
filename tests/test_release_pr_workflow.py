@@ -11,6 +11,8 @@ import unittest
 from pathlib import Path
 from textwrap import dedent
 
+import yaml
+
 from tests.stub_gh import PENDING, RAW_ERROR_BODY, TAGGED
 
 WORKFLOW = Path(__file__).resolve().parents[1] / ".github" / "workflows" / "release-please.yml"
@@ -20,7 +22,12 @@ LABELS = "Mark merged release PRs whose tag names their merge commit"
 DISPATCH = "Explicitly dispatch release PR checks"
 MINT_STEP = "      - name: Mint the release token\n"
 PATH_STEP = "      - name: Name the release token path\n"
-MINT_ACTION = "actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0"
+# Reviewed immutable releases of actions/create-github-app-token. Verify the signed
+# commit behind each release tag before adding a new pair to this offline check.
+MINT_PINS = (
+    "actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0",
+    "actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0",
+)
 INTERPRETER = "Refuse an interpreter other than the pinned one"
 CHECKOUT = "      - uses: actions/checkout@"
 SETUP = "      - uses: actions/setup-python@"
@@ -321,8 +328,7 @@ class WorkflowShapeTests(unittest.TestCase):
         self.assertIn(MINT_STEP, job_section)
         self.assertIn(ACTION, job_section)
 
-        step_lines = [line.strip() for line in contents[token_step_pos:path_step_pos].splitlines()]
-        self.assertIn(f"uses: {MINT_ACTION}", step_lines)
+        step_lines = self.checked_mint_lines(contents[token_step_pos:path_step_pos])
         self.assertIn("id: app-token", step_lines)
         self.assertIn("if: env.RELEASE_APP_KEY_SET == 'true'", step_lines)
         self.assertIn("client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}", step_lines)
@@ -332,6 +338,53 @@ class WorkflowShapeTests(unittest.TestCase):
         self.assertFalse(any(line.startswith("continue-on-error:") for line in step_lines))
         self.assertFalse(any(line.startswith("owner:") for line in step_lines))
         self.assertFalse(any(line.startswith("repositories:") for line in step_lines))
+
+    def checked_mint_lines(self, section):
+        """Bind the reviewed pin and its version comment to the named step alone."""
+        section = section.partition("\n      - ")[0]
+        steps = yaml.safe_load(section)
+        self.assertEqual(1, len(steps))
+        mint = steps[0]
+        self.assertEqual("Mint the release token", mint["name"])
+        prefix = "        uses: "
+        references = [line.removeprefix(prefix) for line in section.splitlines() if line.startswith(prefix)]
+        self.assertEqual(1, len(references))
+        self.assertIn(references[0], MINT_PINS)
+        self.assertEqual(references[0].partition(" # ")[0], mint.get("uses"))
+        return [line.strip() for line in section.splitlines()]
+
+    def test_mint_pin_accepts_reviewed_releases(self):
+        """Both the installed release and its reviewed update pass."""
+        for pin in MINT_PINS:
+            with self.subTest(pin=pin):
+                section = f"{MINT_STEP}        uses: {pin}\n"
+                self.checked_mint_lines(section)
+                self.checked_mint_lines(section + "      - name: Other\n        run: echo ok\n")
+
+    def test_mint_pin_rejects_invalid_action_references(self):
+        """Reject unknown commits, malformed versions and mismatched release pairs."""
+        action, version = MINT_PINS[0].split(" # ")
+        owner, sha = action.split("@")
+        for pin in (
+            f"{owner}@v3",
+            f"{owner}@{sha[:-1]} # {version}",
+            action,
+            action.replace("actions/", "evil/") + f" # {version}",
+            f"{owner}@{sha.upper()} # {version}",
+            f"{owner}@{sha}a # {version}",
+            f"{owner}@{'a' * 40} # {version}",
+            f"{action} # {MINT_PINS[1].split(' # ')[1]}",
+            f"{action} # v03.3.0",
+            f"{action} # v３.3.0",
+        ):
+            with self.subTest(pin=pin), self.assertRaises(AssertionError):
+                self.checked_mint_lines(f"{MINT_STEP}        uses: {pin}\n")
+
+    def test_intervening_step_cannot_supply_the_mint_pin(self):
+        """Another step using the reviewed action cannot validate an unpinned mint."""
+        section = f"{MINT_STEP}        uses: actions/create-github-app-token@v3\n"
+        with self.assertRaises(AssertionError):
+            self.checked_mint_lines(section + f"      - name: Other\n        uses: {MINT_PINS[0]}\n")
 
     def test_path_step_announces_token_source_before_release_please(self):
         """A bounded shell step announces whether the App token or fallback is used."""
