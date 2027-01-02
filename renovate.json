@@ -1,7 +1,7 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
-    "github>plurano/horistes#2368b588cf97621b275ae7fd4eb10d720dc64688",
+    "github>plurano/horistes#a31b768bb2ceec8c7adb7f0a2f0dc7cf00dc1b1b",
     "helpers:pinGitHubActionDigests"
   ],
   "dependencyDashboard": {
