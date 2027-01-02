@@ -4,7 +4,9 @@
     "github>plurano/horistes#2368b588cf97621b275ae7fd4eb10d720dc64688",
     "helpers:pinGitHubActionDigests"
   ],
-  "dependencyDashboard": true,
+  "dependencyDashboard": {
+    "enabled": true
+  },
   "rangeStrategy": "pin",
   "prConcurrentLimit": 5,
   "labels": [
@@ -24,7 +26,7 @@
       "datasourceTemplate": "docker"
     },
     {
-      "currentValueTemplate": "HEAD",
+      "currentValueTemplate": "main",
       "customType": "regex",
       "datasourceTemplate": "git-refs",
       "depNameTemplate": "horistes-preset-pin",
@@ -38,7 +40,7 @@
       "packageNameTemplate": "https://github.com/plurano/horistes"
     },
     {
-      "currentValueTemplate": "HEAD",
+      "currentValueTemplate": "main",
       "customType": "regex",
       "datasourceTemplate": "git-refs",
       "depNameTemplate": "praetor-workflow-engine-pin",
@@ -50,7 +52,7 @@
         "(?m)^[\\t ]*(PRAETOR_COMMIT)[\\t ]*[:=][\\t ]*[\"']?(?<currentDigest>[0-9a-f]{40})[\"']?[\\t ]*(#[^\\r\\n]*)?\\r?$",
         "(?m)^[\\t ]*(PRAETOR_REF)[\\t ]*[:=][\\t ]*[\"']?(?<currentDigest>[0-9a-fA-F]{7,40})[\"']?[\\t ]*(#[^\\r\\n]*)?\\r?$"
       ],
-      "packageNameTemplate": "https://github.com/cordanaLLM/praetor"
+      "packageNameTemplate": "https://github.com/tekmora/praetor"
     }
   ],
   "packageRules": [
@@ -85,13 +87,32 @@
       "enabled": false
     },
     {
+      "description": "Shared preset pin: a branch head has no release time, so an age would hold its update for ever",
+      "matchDatasources": [
+        "git-refs"
+      ],
+      "matchPackageNames": [
+        "https://github.com/plurano/horistes"
+      ],
+      "minimumReleaseAge": null
+    },
+    {
+      "description": "Keep workflow engine pins in the coordinated Praetor adoption",
+      "matchPackageNames": [
+        "https://github.com/tekmora/praetor"
+      ],
+      "enabled": false
+    },
+    {
       "description": "praetor-managed engine: updates arrive in one coordinated adoption pull request",
       "matchPackageNames": [
         "github.com/cordanaLLM/praetor",
         "github.com/cordanaLLM/praetor/**",
         "github.com/cordanaLLM/praetor/cmd/standardsctl",
         "cordanaLLM/praetor",
-        "cordanaLLM/praetor/**"
+        "cordanaLLM/praetor/**",
+        "tekmora/praetor",
+        "tekmora/praetor/**"
       ],
       "enabled": false
     }

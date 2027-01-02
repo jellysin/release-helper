@@ -60,7 +60,7 @@ def validate_renovate_preset_pins(config: dict) -> list[str]:
     if not isinstance(extends, list):
         raise ValueError("renovate.json 'extends' must be a list")
 
-    pattern = re.compile(r"^github>[^#@\s]+#[0-9a-f]{40}$")
+    pattern = re.compile(r"github>[^#@\s]+#[0-9a-f]{40}")
     pinned = []
     has_horistes = False
 
@@ -68,7 +68,7 @@ def validate_renovate_preset_pins(config: dict) -> list[str]:
         if not isinstance(entry, str):
             continue
         if entry.startswith("github>"):
-            if not pattern.match(entry):
+            if not pattern.fullmatch(entry):
                 raise ValueError(f"Preset entry '{entry}' must end with '#<40 lowercase hex>' commit SHA")
             pinned.append(entry)
             if entry.startswith("github>plurano/horistes#"):
@@ -153,6 +153,32 @@ def validate_publish_action_steps(action: dict) -> tuple[int, int]:
     return cosign_idx, publish_idx
 
 
+ENGINE_NAME = re.compile(r"(https://)?(github\.com/)?(cordanaLLM|tekmora)/praetor(/cmd/standardsctl|/\*\*)?")
+
+
+def _about_the_engine(rule: dict) -> bool:
+    """Whether a rule only names the Praetor engine, switched or aged, the forms praetorctl adopt writes into this file."""
+    names = rule.get("matchPackageNames") or [""]
+    return rule.keys() <= {"description", "matchPackageNames", "enabled", "minimumReleaseAge"} and all(
+        ENGINE_NAME.fullmatch(name) for name in names
+    )
+
+
+def _frees_the_pin(manager: dict, rules: list[dict]) -> bool:
+    """Whether the plain rule that sets no release age is there for this manager, and any rule behind it is about the engine.
+
+    Both are compared by form: which rule applies is for Renovate to say, and these forms leave nothing to say.
+    """
+    package = manager["packageNameTemplate"]
+    plain = {
+        "matchDatasources": [manager["datasourceTemplate"]],
+        "matchPackageNames": [package],
+        "minimumReleaseAge": None,
+    }
+    found = [{key: value for key, value in rule.items() if key != "description"} == plain for rule in rules]
+    return True in found and all(_about_the_engine(rule) for rule in rules[found.index(True) + 1 :])
+
+
 class RenovatePresetPinTests(unittest.TestCase):
     """Test verification and rejection of Renovate preset pins in renovate.json."""
 
@@ -161,7 +187,58 @@ class RenovatePresetPinTests(unittest.TestCase):
         config_path = ROOT / "renovate.json"
         config = json.loads(config_path.read_text(encoding="utf-8"))
         pinned = validate_renovate_preset_pins(config)
-        self.assertIn("github>plurano/horistes#2368b588cf97621b275ae7fd4eb10d720dc64688", pinned)
+        # The validator holds each pin to a full SHA; which one it is moves with every Renovate bump.
+        self.assertTrue(any(entry.startswith("github>plurano/horistes#") for entry in pinned), pinned)
+
+    def test_preset_pin_update_is_neither_unresolved_nor_held(self):
+        """The lookup of the pin asks for a branch that exists, and no release age holds what it finds."""
+        config = json.loads((ROOT / "renovate.json").read_text(encoding="utf-8"))
+        manager = next(m for m in config["customManagers"] if m.get("depNameTemplate") == "horistes-preset-pin")
+        self.assertEqual(manager["currentValueTemplate"], "main")
+        self.assertTrue(_frees_the_pin(manager, config["packageRules"]), config["packageRules"])
+
+    def test_negative_release_age_rule_for_other_updates(self):
+        """Any other rule in its place, and one behind it that can touch the pin, does not free the update of the pin."""
+        name = "https://example.invalid/preset"
+        manager = {"packageNameTemplate": name, "datasourceTemplate": "git-refs"}
+        rule = {"matchDatasources": ["git-refs"], "matchPackageNames": [name], "minimumReleaseAge": None}
+        off = {
+            "description": "any",
+            "matchPackageNames": ["https://github.com/tekmora/praetor", "cordanaLLM/praetor/**"],
+            "enabled": False,
+        }
+        self.assertTrue(_frees_the_pin(manager, [{"minimumReleaseAge": "3 days"}, rule | {"description": "any"}, off]))
+        self.assertTrue(_frees_the_pin(manager, [rule, off | {"minimumReleaseAge": "7 days"}]))
+        for change in (
+            {"matchDatasources": ["github-tags"]},
+            {"matchDatasources": ["git-refs", "!git-refs"]},
+            {"matchPackageNames": ["other"]},
+            {"matchPackageNames": [name, "!" + name]},
+            {"matchManagers": ["npm"]},
+            {"excludePackageNames": [name]},
+            {"minimumReleaseAge": "3 days"},
+        ):
+            self.assertFalse(_frees_the_pin(manager, [rule | change]), change)
+        for change in (
+            {"matchDatasources": ["git-refs"], "minimumReleaseAge": "3 days"},
+            {"stabilityDays": 3},
+            {"extends": ["any:preset"]},
+            {"matchPackageNames": [name]},
+            {"matchPackageNames": ["tekmora/praetor", "https://example.invalid/**"]},
+            {"matchPackageNames": ["github.com/tekmora/praetor/../../example/preset"]},
+            {"matchPackageNames": ["**/praetor"]},
+            {"matchPackageNames": ["!tekmora/praetor"]},
+            {"matchPackageNames": []},
+        ):
+            self.assertFalse(_frees_the_pin(manager, [rule, off | change]), change)
+        self.assertFalse(_frees_the_pin(manager, [rule, {"enabled": False}]))
+        self.assertFalse(_frees_the_pin(manager, [{"minimumReleaseAge": None}]))
+        self.assertFalse(_frees_the_pin(manager, []))
+
+    def test_negative_pin_with_a_line_end_refused(self):
+        """A line end behind the SHA is part of the reference and no pin."""
+        with self.assertRaises(ValueError):
+            validate_renovate_preset_pins({"extends": ["github>plurano/horistes#" + "a" * 40 + "\n"]})
 
     def test_negative_unpinned_preset_refused(self):
         """Refuse an unpinned GitHub preset reference lacking a commit SHA."""
